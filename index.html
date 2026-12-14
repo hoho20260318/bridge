@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 橋樑工程師模擬器｜小學五年級科學科 STEAM 專案</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #fef9c3;
+      background-image: radial-gradient(#fde047 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #0f172a;
+    }
+    .cartoon-card {
+      background: #ffffff;
+      border: 3px solid #1e293b;
+      box-shadow: 0 5px 0 #1e293b;
+      border-radius: 1.25rem;
+    }
+    .cartoon-btn {
+      border: 2.5px solid #1e293b;
+      box-shadow: 0 4px 0 #1e293b;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .cartoon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #1e293b;
+    }
+    .drop-zone-active {
+      border-color: #f59e0b !important;
+      background-color: rgba(254, 243, 199, 0.96) !important;
+      transform: scale(1.06);
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+      50% { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0); }
+    }
+    .pulse-guide {
+      animation: pulseRing 1.8s infinite;
+    }
+    @keyframes toastSlideIn {
+      from { transform: translateX(115%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: toastSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       右上角非遮擋式徽章解鎖通知容器 (Non-blocking Toast)
+       ========================================================= -->
+  <div id="badgeToastContainer" style="position: fixed; top: 84px; right: 20px; z-index: 50; max-width: 340px; pointer-events: none;" class="flex flex-col gap-2.5"></div>
+
+  <!-- =========================================================
+       0. 學生登入啟動畫面 (卡通化 Modal)
+       ========================================================= -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-sky-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="cartoon-card max-w-md w-full p-6 sm:p-7 relative">
+      <div class="flex items-center gap-3.5 mb-4">
+        <!-- 卡通吉祥物 SVG：阿建博士 -->
+        <svg viewBox="0 0 64 64" class="w-16 h-16 shrink-0">
+          <circle cx="32" cy="36" r="20" fill="#fde68a" stroke="#1e293b" stroke-width="3"/>
+          <path d="M12 28 C12 12, 52 12, 52 28 Z" fill="#facc15" stroke="#1e293b" stroke-width="3"/>
+          <rect x="8" y="25" width="48" height="6" rx="3" fill="#eab308" stroke="#1e293b" stroke-width="2.5"/>
+          <circle cx="25" cy="36" r="3" fill="#1e293b"/>
+          <circle cx="39" cy="36" r="3" fill="#1e293b"/>
+          <path d="M25 44 Q32 50 39 44" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="19" cy="40" r="3" fill="#fca5a5"/>
+          <circle cx="45" cy="40" r="3" fill="#fca5a5"/>
+        </svg>
+        <div>
+          <span class="text-xs font-black bg-teal-500 text-white px-2.5 py-0.5 rounded-full border-2 border-slate-900">STEAM UP 想建理</span>
+          <h1 class="text-xl font-black text-slate-900 mt-1">AI 橋樑工程師模擬器</h1>
+        </div>
+      </div>
+
+      <div class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-4 bg-sky-50 p-3.5 rounded-2xl border-2 border-sky-300">
+        <strong>阿建博士：</strong>「小工程師你好！請先輸入你的<strong>班別</strong>與<strong>學號</strong>，一起挑戰建造跨越 40cm 峽谷的超級大橋，收集 6 枚榮譽徽章吧！」
+      </div>
+
+      <form id="loginForm" onsubmit="handleStudentLogin(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="loginClass" class="block text-xs font-black text-slate-800 mb-1">選擇班別 *</label>
+            <select id="loginClass" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-800 bg-amber-50 font-black text-slate-900 focus:bg-white focus:outline-none">
+              <option value="5A">5A 班</option>
+              <option value="5B">5B 班</option>
+              <option value="5C">5C 班</option>
+              <option value="5D">5D 班</option>
+              <option value="5E">5E 班</option>
+            </select>
+          </div>
+          <div>
+            <label for="loginSeat" class="block text-xs font-black text-slate-800 mb-1">輸入學號 (1-40) *</label>
+            <input id="loginSeat" type="number" min="1" max="40" required placeholder="例如：12"
+                   class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-800 bg-amber-50 font-black text-slate-900 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="loginName" class="block text-xs font-black text-slate-800 mb-1">學生姓名（選填）</label>
+          <input id="loginName" type="text" placeholder="例如：陳小明"
+                 class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-800 bg-amber-50 font-bold text-slate-900 focus:bg-white focus:outline-none" />
+        </div>
+
+        <button type="submit" class="cartoon-btn w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-base flex items-center justify-center gap-2 mt-1">
+          <span>出發！進入 AI 橋樑實驗室</span>
+          <i class="fa-solid fa-rocket"></i>
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3 border-t-2 border-slate-100 flex items-center justify-between text-xs">
+        <button type="button" onclick="quickDemoLogin()" class="text-teal-700 hover:text-teal-800 font-black flex items-center gap-1">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> 一鍵示範登入 (5A 12號)
+        </button>
+        <button type="button" onclick="openTeacherFromLogin()" class="text-blue-800 hover:text-blue-900 font-black flex items-center gap-1">
+          <i class="fa-solid fa-chalkboard-user"></i> 教師查看紀錄
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1. 頂部導航欄 (卡通風格)
+       ========================================================= -->
+  <header class="bg-sky-600 text-white border-b-4 border-slate-900 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 border-2 border-slate-900 flex items-center justify-center font-black text-lg">
+          <i class="fa-solid fa-bridge"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-black bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full border border-slate-900">STEAM UP 想建理</span>
+            <span class="text-xs text-sky-100 font-bold hidden md:inline">荃灣官立小學五年級科學科・橋樑工程與力學探索</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-black tracking-wide drop-shadow-sm">AI 橋樑工程師模擬器</h1>
+        </div>
+      </div>
+
+      <!-- 學生身份標籤 -->
+      <div class="flex items-center gap-2 bg-sky-800 px-3 py-1 rounded-xl border-2 border-slate-900">
+        <span class="text-base">👷‍♂️</span>
+        <span id="headerStudentInfo" class="text-xs sm:text-sm font-black text-amber-300">5A班 12號</span>
+        <button type="button" onclick="openLoginModal()" class="ml-1 px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-[11px] font-black text-white border border-slate-900">
+          切換
+        </button>
+      </div>
+
+      <!-- 徽章櫃、歷次報告與教師查看 -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openRecordsModal('badges')" class="cartoon-btn px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span>🏆 我的徽章</span>
+          <span id="badgeCountPill" class="bg-slate-900 text-amber-300 text-xs font-black px-1.5 py-0.5 rounded-full">0/6</span>
+        </button>
+        <button type="button" onclick="openRecordsModal('student')" class="cartoon-btn px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>歷次報告</span>
+          <span id="attemptBadge" class="bg-slate-900 text-white text-xs font-black px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button type="button" onclick="openRecordsModal('teacher')" class="cartoon-btn px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <i class="fa-solid fa-chalkboard-user text-blue-700"></i>
+          <span>教師模式</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 階段進度提示條 -->
+  <div class="bg-amber-100 border-b-2 border-slate-900">
+    <div class="max-w-7xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-black">
+      <div class="flex items-center gap-2">
+        <span id="phaseBadge1" class="px-3 py-1 rounded-full bg-slate-900 text-amber-300 flex items-center gap-1.5">
+          <span>🛠️ 階段一：建造橋樑與承重測試</span>
+        </span>
+        <i class="fa-solid fa-arrow-right text-slate-500"></i>
+        <span id="phaseBadge2" class="px-3 py-1 rounded-full bg-white text-slate-500 border border-slate-400 flex items-center gap-1.5">
+          <span>⚡ 階段二：作用力與反作用力標示</span>
+        </span>
+      </div>
+      <div class="text-slate-800">
+        峽谷跨距：<span class="text-rose-600">40cm</span> ｜ 橋長上限：<span class="text-blue-800">60cm</span> ｜ 凌空：<span class="text-teal-700">1米</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. 主操作介面（左手面：卡通峽谷橋樑畫布，右手面：設計或力學挑戰）
+       ========================================================= -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- 【左手面：7/12 欄】即時橋樑畫布與行車測試控制台 -->
+    <section class="lg:col-span-7 flex flex-col gap-3.5">
+
+      <!-- 4 個卡通數據卡片 -->
+      <div class="grid grid-cols-4 gap-2.5">
+        <div class="cartoon-card p-2.5 text-center bg-sky-50">
+          <div class="text-[11px] font-black text-slate-600">總材料成本 (A)</div>
+          <div id="statCost" class="text-xl sm:text-2xl font-black text-blue-800">$39</div>
+        </div>
+        <div class="cartoon-card p-2.5 text-center bg-teal-50">
+          <div class="text-[11px] font-black text-slate-600">AI 預估強度</div>
+          <div id="statStrength" class="text-xl sm:text-2xl font-black text-teal-700">堅固</div>
+        </div>
+        <div class="cartoon-card p-2.5 text-center bg-amber-50">
+          <div class="text-[11px] font-black text-slate-600">承載小汽車 (B)</div>
+          <div id="statCars" class="text-xl sm:text-2xl font-black text-amber-600">0 輛</div>
+        </div>
+        <div class="cartoon-card p-2.5 text-center bg-purple-50">
+          <div class="text-[11px] font-black text-slate-600">每輛車成本</div>
+          <div id="statEfficiency" class="text-xl sm:text-2xl font-black text-purple-700">—</div>
+        </div>
+      </div>
+
+      <!-- 畫布主卡片 -->
+      <div class="cartoon-card p-3.5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="canvasModeDot" class="w-3 h-3 rounded-full bg-emerald-500 border border-slate-900 animate-pulse"></span>
+            <h2 id="canvasHeaderTitle" class="text-sm sm:text-base font-black text-slate-900">
+              即時橋樑預覽與凌空 1 米峽谷測試場
+            </h2>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-black">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 border border-slate-900 inline-block"></span>安全</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 border border-slate-900 inline-block"></span>受力大</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 border border-slate-900 inline-block"></span>極限</span>
+          </div>
+        </div>
+
+        <!-- HTML5 卡通峽谷 Canvas + 階段二力學熱區疊加層 -->
+        <div class="relative w-full rounded-2xl overflow-hidden border-3 border-slate-900 select-none bg-sky-200" style="height: 365px; border-width: 3px;">
+          <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+          <!-- 【階段二疊加層】作用力與反作用力熱區 -->
+          <div id="canvasForceOverlay" class="hidden absolute inset-0 pointer-events-none">
+            <!-- 位置 A：小汽車（作用力 ↓） -->
+            <div id="zoneCar" onclick="placeSelectedArrow('zoneCar')"
+                 ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropArrow(event, 'zoneCar')"
+                 style="top: 8%; left: 50%; transform: translateX(-50%);"
+                 class="pointer-events-auto drop-zone pulse-guide absolute w-44 sm:w-48 h-16 rounded-2xl border-3 border-dashed border-rose-600 bg-white/95 flex flex-col items-center justify-center cursor-pointer transition shadow-lg">
+              <span class="text-xs font-black text-rose-700">位置 A：小汽車受重力</span>
+              <span class="text-[11px] font-bold text-slate-600">拖放或點擊放置箭頭</span>
+            </div>
+
+            <!-- 位置 B：左課桌橋墩（反作用力 ↑） -->
+            <div id="zoneLeftPier" onclick="placeSelectedArrow('zoneLeftPier')"
+                 ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropArrow(event, 'zoneLeftPier')"
+                 style="bottom: 11%; left: 5%;"
+                 class="pointer-events-auto drop-zone pulse-guide absolute w-40 sm:w-44 h-16 rounded-2xl border-3 border-dashed border-blue-600 bg-white/95 flex flex-col items-center justify-center cursor-pointer transition shadow-lg">
+              <span class="text-xs font-black text-blue-800">位置 B：左課桌橋墩</span>
+              <span class="text-[11px] font-bold text-slate-600">拖放或點擊放置箭頭</span>
+            </div>
+
+            <!-- 位置 C：右課桌橋墩（反作用力 ↑） -->
+            <div id="zoneRightPier" onclick="placeSelectedArrow('zoneRightPier')"
+                 ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropArrow(event, 'zoneRightPier')"
+                 style="bottom: 11%; right: 5%;"
+                 class="pointer-events-auto drop-zone pulse-guide absolute w-40 sm:w-44 h-16 rounded-2xl border-3 border-dashed border-blue-600 bg-white/95 flex flex-col items-center justify-center cursor-pointer transition shadow-lg">
+              <span class="text-xs font-black text-blue-800">位置 C：右課桌橋墩</span>
+              <span class="text-[11px] font-bold text-slate-600">拖放或點擊放置箭頭</span>
+            </div>
+          </div>
+
+          <!-- 階段一測試結果提示條 -->
+          <div id="testBanner" class="hidden absolute inset-x-3 bottom-3 bg-white/95 backdrop-blur rounded-2xl p-3 shadow-xl border-3 border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-2.5" style="border-width: 3px;">
+            <div class="flex items-start gap-2.5">
+              <div id="bannerIcon" class="w-9 h-9 rounded-xl bg-emerald-400 text-slate-900 border-2 border-slate-900 flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-trophy"></i>
+              </div>
+              <div>
+                <h3 id="bannerTitle" class="text-sm font-black text-slate-900">測試成功！</h3>
+                <p id="bannerDesc" class="text-xs font-bold text-slate-700 leading-relaxed"></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="btnEnterForcePhase" onclick="switchToForcePhase()" class="hidden cartoon-btn px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black flex items-center gap-1.5">
+                <span>標示作用力與反作用力</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+              <button type="button" onclick="resetBridgeTest()" class="cartoon-btn px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-black">
+                重設
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 畫布下方：測試控制按鈕 -->
+        <div id="buildTestControls" class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnSingleCar" onclick="runSingleCarTest()" class="cartoon-btn px-3.5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 text-xs sm:text-sm font-black flex items-center gap-1.5">
+              <i class="fa-solid fa-car-side"></i>
+              <span>放行 1 輛小汽車</span>
+            </button>
+            <button type="button" id="btnAutoLimit" onclick="runAutoLimitTest()" class="cartoon-btn px-3.5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-900 text-xs sm:text-sm font-black flex items-center gap-1.5">
+              <i class="fa-solid fa-gauge-high"></i>
+              <span>自動極限承重測試</span>
+            </button>
+            <button type="button" onclick="resetBridgeTest()" class="cartoon-btn px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-black">
+              <i class="fa-solid fa-rotate-left mr-1"></i>重置
+            </button>
+          </div>
+          <button type="button" id="btnManualFinishTest" onclick="finishTestAndProceed()" class="hidden cartoon-btn px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs sm:text-sm font-black flex items-center gap-1.5">
+            <span>完成測試，進入力學標示</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 【右手面：5/12 欄】建造設計面板 <-> 作用力與反作用力標示面板 -->
+    <section class="lg:col-span-5">
+
+      <!-- =====================================================
+           右手面面板 A：選擇現實橋型（含清晰結構幾何 SVG）、材料與摺疊工藝
+           ===================================================== -->
+      <div id="rightBuildPanel" class="flex flex-col gap-3.5">
+
+        <!-- 1. 選擇現實橋型（清晰結構輪廓 SVG） -->
+        <div class="cartoon-card p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-amber-400 text-slate-900 border-2 border-slate-900 flex items-center justify-center text-xs font-black">1</span>
+              選擇現實橋型參考
+            </h2>
+            <span class="text-[11px] font-black text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg border border-teal-400">左手面同步預覽</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5" id="bridgeTypeGrid"></div>
+          <div id="bridgeTypeDesc" class="mt-2.5 p-2.5 rounded-xl bg-sky-50 border-2 border-sky-200 text-xs font-medium text-slate-800 leading-relaxed"></div>
+        </div>
+
+        <!-- 2. 建築材料與摺疊工藝 -->
+        <div class="cartoon-card p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-amber-400 text-slate-900 border-2 border-slate-900 flex items-center justify-center text-xs font-black">2</span>
+              建築材料與橋長配置
+            </h2>
+            <span class="text-[11px] font-black text-purple-800 bg-purple-100 px-2 py-0.5 rounded-lg border border-purple-300">省錢高承重</span>
+          </div>
+
+          <!-- 橋長滑桿 -->
+          <div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-300">
+            <div class="flex justify-between items-center mb-1">
+              <label for="bridgeLength" class="text-xs font-black text-slate-800">橋樑總長度（跨越 40cm 桌距）</label>
+              <span id="lengthVal" class="text-xs font-black text-slate-900 bg-amber-300 px-2 py-0.5 rounded-lg border border-slate-900">56 cm</span>
+            </div>
+            <input id="bridgeLength" type="range" min="40" max="60" step="2" value="56" oninput="onDesignChanged()" class="w-full accent-slate-900 cursor-pointer" />
+            <div class="flex justify-between text-[10px] font-bold text-slate-600 mt-0.5">
+              <span>40cm (無搭接易掉落)</span>
+              <span>50–60cm (兩端穩固搭接)</span>
+            </div>
+          </div>
+
+          <!-- 材料數量步進器 -->
+          <div class="grid grid-cols-1 gap-2">
+            <!-- 珍珠板 -->
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border-2 border-slate-300 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-black text-slate-900">🟦 珍珠板（主橋面板）</div>
+                <div class="text-[11px] font-bold text-slate-500">$15 / 塊（上限 3 塊）</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustMat('foam', -1)" class="w-8 h-8 rounded-lg bg-white border-2 border-slate-800 font-black hover:bg-slate-100">-</button>
+                <span id="foamCount" class="w-5 text-center font-black text-sm">1</span>
+                <button type="button" onclick="adjustMat('foam', 1)" class="w-8 h-8 rounded-lg bg-white border-2 border-slate-800 font-black hover:bg-slate-100">+</button>
+              </div>
+            </div>
+
+            <!-- 捲廁紙筒 -->
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border-2 border-slate-300 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-black text-slate-900">🧻 捲廁紙筒（兩端橋墩 / 橋塔）</div>
+                <div class="text-[11px] font-bold text-slate-500">$10 / 個（上限 6 個）</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustMat('rolls', -1)" class="w-8 h-8 rounded-lg bg-white border-2 border-slate-800 font-black hover:bg-slate-100">-</button>
+                <span id="rollsCount" class="w-5 text-center font-black text-sm">2</span>
+                <button type="button" onclick="adjustMat('rolls', 1)" class="w-8 h-8 rounded-lg bg-white border-2 border-slate-800 font-black hover:bg-slate-100">+</button>
+              </div>
+            </div>
+
+            <!-- 圖畫紙 -->
+            <div class="px-3 py-2 rounded-xl bg-teal-50 border-2 border-teal-400 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-black text-teal-950">📄 圖畫紙（高性價比補強）</div>
+                <div class="text-[11px] font-bold text-teal-700">$2 / 張（上限 8 張）</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustMat('paper', -1)" class="w-8 h-8 rounded-lg bg-white border-2 border-slate-800 font-black hover:bg-teal-100">-</button>
+                <span id="paperCount" class="w-5 text-center font-black text-sm text-teal-950">2</span>
+                <button type="button" onclick="adjustMat('paper', 1)" class="w-8 h-8 rounded-lg bg-white border-2 border-slate-800 font-black hover:bg-teal-100">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 圖畫紙摺疊工藝 -->
+          <div>
+            <div class="text-xs font-black text-slate-900 mb-1.5 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-teal-500 text-white border border-slate-900 flex items-center justify-center text-[11px]">3</span>
+              圖畫紙摺疊工藝（增加向上反作用力）
+            </div>
+            <div class="grid grid-cols-2 gap-1.5" id="foldGrid">
+              <button type="button" onclick="selectFold('flat')" data-fold="flat" class="fold-btn px-2.5 py-2 rounded-xl text-xs font-black border-2 bg-white text-slate-600 border-slate-300">平放（較弱）</button>
+              <button type="button" onclick="selectFold('wfold')" data-fold="wfold" class="fold-btn px-2.5 py-2 rounded-xl text-xs font-black border-2 bg-white text-slate-600 border-slate-300">W形波浪摺</button>
+              <button type="button" onclick="selectFold('triangle')" data-fold="triangle" class="fold-btn px-2.5 py-2 rounded-xl text-xs font-black border-2 bg-teal-500 text-white border-slate-900">三角柱體（最強）</button>
+              <button type="button" onclick="selectFold('cylinder')" data-fold="cylinder" class="fold-btn px-2.5 py-2 rounded-xl text-xs font-black border-2 bg-white text-slate-600 border-slate-300">圓柱體</button>
+            </div>
+          </div>
+
+          <!-- 卡通吉祥物「阿建博士」AI 顧問提示 -->
+          <div class="p-3 rounded-2xl bg-amber-100 border-2 border-slate-900 flex items-start gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-amber-400 border-2 border-slate-900 flex items-center justify-center shrink-0 text-lg">
+              👷‍♂️
+            </div>
+            <div class="text-xs text-slate-900 leading-relaxed">
+              <span class="font-black text-amber-900">阿建博士提示：</span>
+              <span id="aiAdvisorText" class="font-medium">已選用三角柱體圖畫紙補強，快按左下方綠色按鈕放行小汽車測試吧！</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           右手面面板 B：力學測試完畢後自動切換為「作用力與反作用力」標示挑戰！
+           ===================================================== -->
+      <div id="rightForcePanel" class="hidden cartoon-card p-5 flex flex-col gap-4 bg-white">
+        <div class="flex items-start justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <span class="text-[11px] font-black bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full border border-slate-900">力學測試完畢・原理大挑戰</span>
+            <h2 class="text-lg font-black text-slate-900 mt-1">
+              ⚡ 作用力與反作用力標示
+            </h2>
+          </div>
+          <div id="masterBadge" class="hidden px-2.5 py-1 rounded-xl bg-amber-300 border-2 border-slate-900 text-slate-900 text-xs font-black flex items-center gap-1">
+            <span>⚡ 力學神射手</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 text-xs text-slate-800 leading-relaxed">
+          <strong>操作步驟（支援拖放或點選）：</strong><br />
+          請將下方的 <span class="text-rose-600 font-black">紅色向下箭頭（↓ 作用力）</span> 與 <span class="text-blue-700 font-black">藍色向上箭頭（↑ 反作用力）</span>，放到<strong>左手面橋樑</strong>的 <strong>位置 A、位置 B、位置 C</strong> 上！
+        </div>
+
+        <!-- 兩個力學箭頭工具卡片 -->
+        <div class="flex flex-col gap-2.5">
+          <div draggable="true" ondragstart="onDragArrow(event, 'action')" onclick="selectArrowTool('action')" id="toolAction"
+               class="cursor-grab active:cursor-grabbing select-none p-3.5 rounded-2xl bg-rose-50 border-3 border-rose-600 shadow-sm flex items-center gap-3 hover:bg-rose-100 transition" style="border-width: 3px;">
+            <span class="w-11 h-11 rounded-xl bg-rose-600 text-white border-2 border-slate-900 flex items-center justify-center font-black text-2xl shrink-0">↓</span>
+            <div>
+              <div class="text-sm font-black text-rose-800">作用力 (Action Force)</div>
+              <div class="text-xs font-bold text-rose-700">小汽車重量受地心吸力<strong>向下壓</strong>的力</div>
+            </div>
+          </div>
+
+          <div draggable="true" ondragstart="onDragArrow(event, 'reaction')" onclick="selectArrowTool('reaction')" id="toolReaction"
+               class="cursor-grab active:cursor-grabbing select-none p-3.5 rounded-2xl bg-sky-50 border-3 border-blue-600 shadow-sm flex items-center gap-3 hover:bg-sky-100 transition" style="border-width: 3px;">
+            <span class="w-11 h-11 rounded-xl bg-blue-600 text-white border-2 border-slate-900 flex items-center justify-center font-black text-2xl shrink-0">↑</span>
+            <div>
+              <div class="text-sm font-black text-blue-900">反作用力 (Reaction Force)</div>
+              <div class="text-xs font-bold text-blue-700">左右課桌（橋墩）<strong>向上支撐</strong>橋面的力</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 核對與重設按鈕 -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="verifyForceArrows()" class="cartoon-btn flex-grow py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-sm font-black flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check-double"></i>
+            <span>核對作用力與反作用力</span>
+          </button>
+          <button type="button" onclick="clearForceZones()" class="cartoon-btn py-3 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black">
+            重設箭頭
+          </button>
+        </div>
+
+        <!-- 核對結果回饋框 -->
+        <div id="arrowFeedbackBox" class="hidden p-3.5 rounded-2xl border-2 text-xs leading-relaxed"></div>
+
+        <!-- 儲存與返回建造按鈕列 -->
+        <div class="pt-2 border-t-2 border-slate-100 flex flex-col sm:flex-row gap-2">
+          <button type="button" onclick="saveAndStartNextDesign()" class="cartoon-btn flex-grow py-3 px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>儲存本次結果並開始下一次改良</span>
+          </button>
+          <button type="button" onclick="backToBuildPhase()" class="cartoon-btn py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black">
+            返回改橋
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- =========================================================
+       3. 徽章收藏櫃、學生歷次報告 & 教師查看模式 Modal
+       ========================================================= -->
+  <div id="recordsModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="cartoon-card max-w-6xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-sky-600 text-white px-6 py-3.5 border-b-4 border-slate-900 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🏆</span>
+          <div>
+            <h2 class="text-lg font-black">AI 橋樑工程師・榮譽徽章與學習報告</h2>
+            <p class="text-xs text-sky-100 font-bold">記錄每一次造橋改良歷程、解鎖徽章與獲取方式備註</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeRecordsModal()" class="w-9 h-9 rounded-xl bg-rose-500 hover:bg-rose-400 border-2 border-slate-900 flex items-center justify-center text-white font-black">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="bg-amber-50 px-6 py-2.5 border-b-2 border-slate-900 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="tabBadges" onclick="switchModalTab('badges')" class="cartoon-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-900">
+            🏆 我的榮譽徽章櫃
+          </button>
+          <button type="button" id="tabStudent" onclick="switchModalTab('student')" class="cartoon-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-white text-slate-800">
+            📊 歷次嘗試對比報告
+          </button>
+          <button type="button" id="tabTeacher" onclick="switchModalTab('teacher')" class="cartoon-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-white text-slate-800">
+            👩‍🏫 教師查看模式
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="loadDemoData(true)" class="px-3 py-1.5 rounded-xl bg-sky-200 hover:bg-sky-300 border-2 border-slate-900 text-slate-900 text-xs font-black flex items-center gap-1">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> 載入示範數據
+          </button>
+          <button type="button" onclick="exportRecordsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 border-2 border-slate-900 text-slate-900 text-xs font-black flex items-center gap-1">
+            <i class="fa-solid fa-file-csv"></i> 匯出 CSV 報表
+          </button>
+          <button type="button" onclick="clearAllRecords()" class="px-3 py-1.5 rounded-xl bg-rose-200 hover:bg-rose-300 border-2 border-slate-900 text-rose-900 text-xs font-black">
+            清除紀錄
+          </button>
+        </div>
+      </div>
+
+      <div id="modalContent" class="p-6 overflow-y-auto flex-grow space-y-5 bg-white"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 清晰結構形狀 SVG 橋型資料庫 & 6 款榮譽徽章定義
+    // ==========================================
+    const BRIDGE_TYPES = {
+      beam: {
+        id: 'beam',
+        name: '樑橋',
+        ref: '港珠澳大橋',
+        bonus: 1.0,
+        svg: `
+          <svg viewBox="0 0 80 42" class="w-16 h-9">
+            <!-- 左右橋墩/底座 -->
+            <rect x="4" y="22" width="12" height="16" rx="2" fill="#94a3b8" stroke="currentColor" stroke-width="2.5"/>
+            <rect x="64" y="22" width="12" height="16" rx="2" fill="#94a3b8" stroke="currentColor" stroke-width="2.5"/>
+            <rect x="35" y="22" width="10" height="16" rx="2" fill="#94a3b8" stroke="currentColor" stroke-width="2.2"/>
+            <!-- 水平主樑橋面 -->
+            <rect x="2" y="14" width="76" height="8" rx="3" fill="#f59e0b" stroke="currentColor" stroke-width="2.5"/>
+          </svg>
+        `,
+        desc: '【樑橋力學】水平橋面直接承受汽車向下作用力，傳遞至兩端課桌。跨越 40cm 時中央易下陷，需靠摺疊圖畫紙增加垂直厚度！'
+      },
+      arch: {
+        id: 'arch',
+        name: '拱橋',
+        ref: '將軍澳跨灣連接路',
+        bonus: 1.35,
+        svg: `
+          <svg viewBox="0 0 80 42" class="w-16 h-9">
+            <!-- 拱肋圓弧 -->
+            <path d="M 10 38 A 30 24 0 0 1 70 38" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- 垂直立柱 -->
+            <line x1="24" y1="16" x2="24" y2="26" stroke="currentColor" stroke-width="2"/>
+            <line x1="40" y1="14" x2="40" y2="18" stroke="currentColor" stroke-width="2"/>
+            <line x1="56" y1="16" x2="56" y2="26" stroke="currentColor" stroke-width="2"/>
+            <!-- 水平橋面 -->
+            <rect x="2" y="11" width="76" height="6" rx="2.5" fill="#f59e0b" stroke="currentColor" stroke-width="2.2"/>
+            <!-- 兩端橋台 -->
+            <rect x="4" y="34" width="12" height="5" rx="1.5" fill="#94a3b8" stroke="currentColor" stroke-width="2"/>
+            <rect x="64" y="34" width="12" height="5" rx="1.5" fill="#94a3b8" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        `,
+        desc: '【拱橋力學】圓弧拱肋能把車輛向下的重量「向兩側斜向分散擠壓」至兩端課桌，獲得強大的向上反作用力支撐。'
+      },
+      truss: {
+        id: 'truss',
+        name: '桁架橋',
+        ref: '花江峽谷大橋',
+        bonus: 1.5,
+        svg: `
+          <svg viewBox="0 0 80 42" class="w-16 h-9">
+            <!-- 頂部弦桿與連續三角形腹桿 -->
+            <line x1="16" y1="10" x2="64" y2="10" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+            <polyline points="8,30 16,10 28,30 40,10 52,30 64,10 72,30" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linejoin="round"/>
+            <!-- 水平橋面 -->
+            <rect x="2" y="29" width="76" height="6" rx="2.5" fill="#f59e0b" stroke="currentColor" stroke-width="2.2"/>
+            <rect x="4" y="35" width="10" height="4" rx="1" fill="#94a3b8" stroke="currentColor" stroke-width="1.8"/>
+            <rect x="66" y="35" width="10" height="4" rx="1" fill="#94a3b8" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        `,
+        desc: '【桁架橋力學】由許多穩固的「三角形」框架組成！三角形最不易變形，能把集中壓力分散到整排結構上，承重力極強。'
+      },
+      suspension: {
+        id: 'suspension',
+        name: '懸索橋',
+        ref: '香港青馬大橋',
+        bonus: 1.4,
+        svg: `
+          <svg viewBox="0 0 80 42" class="w-16 h-9">
+            <!-- 兩座高聳橋塔 -->
+            <rect x="18" y="4" width="5" height="34" rx="1.5" fill="#f97316" stroke="currentColor" stroke-width="2"/>
+            <rect x="57" y="4" width="5" height="34" rx="1.5" fill="#f97316" stroke="currentColor" stroke-width="2"/>
+            <!-- 拋物線主纜索 -->
+            <path d="M 3 28 Q 12 18 20.5 6 Q 40 28 59.5 6 Q 68 18 77 28" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+            <!-- 垂直吊索 -->
+            <line x1="30" y1="15" x2="30" y2="29" stroke="#38bdf8" stroke-width="1.6"/>
+            <line x1="40" y1="18" x2="40" y2="29" stroke="#38bdf8" stroke-width="1.6"/>
+            <line x1="50" y1="15" x2="50" y2="29" stroke="#38bdf8" stroke-width="1.6"/>
+            <!-- 水平橋面 -->
+            <rect x="2" y="28" width="76" height="5.5" rx="2.5" fill="#f59e0b" stroke="currentColor" stroke-width="2.2"/>
+          </svg>
+        `,
+        desc: '【懸索橋力學】靠兩端高聳的「捲廁紙筒橋塔」與主纜索承受拉力吊起橋面，將重量傳遞至橋塔底座（建議放 2 個紙筒）。'
+      }
+    };
+
+    const FOLD_TYPES = {
+      flat: { name: '平放', mult: 1.0 },
+      wfold: { name: 'W形波浪摺', mult: 2.1 },
+      triangle: { name: '三角柱體', mult: 2.5 },
+      cylinder: { name: '圓柱體', mult: 2.0 }
+    };
+
+    const BADGE_DEFS = [
+      {
+        id: 'first_pass',
+        icon: '🌱',
+        title: '見習造橋師',
+        criteria: '完成第 1 次橋樑承重測試，成功讓至少 1 輛小汽車通過'
+      },
+      {
+        id: 'origami_pro',
+        icon: '📐',
+        title: '幾何摺紙達人',
+        criteria: '運用 W形波浪摺、三角柱體或圓柱體工藝，成功承載 ≥ 3 輛小汽車'
+      },
+      {
+        id: 'heavy_lifter',
+        icon: '💪',
+        title: '承重小巨人',
+        criteria: '設計的高強度橋樑在 40cm 凌空跨距上成功承載 ≥ 6 輛小汽車'
+      },
+      {
+        id: 'budget_master',
+        icon: '💰',
+        title: '精明預算大師',
+        criteria: '成功承載 ≥ 4 輛小汽車，且每輛車平均成本 ≤ $8.0'
+      },
+      {
+        id: 'force_sharpshooter',
+        icon: '⚡',
+        title: '力學神射手',
+        criteria: '在「作用力與反作用力」挑戰中，一次全對標示小汽車與左右課桌的受力箭頭'
+      },
+      {
+        id: 'grand_engineer',
+        icon: '👑',
+        title: '全能基建工程師',
+        criteria: '集齊以上全部 5 枚工程師榮譽徽章'
+      }
+    ];
+
+    let student = {
+      stuClass: '5A',
+      stuSeat: '12',
+      stuName: ''
+    };
+
+    let state = {
+      phase: 'build',
+      bridgeType: 'truss',
+      length: 56,
+      foam: 1,
+      rolls: 2,
+      paper: 2,
+      fold: 'triangle',
+      carsOnBridge: 0,
+      maxCarsPassed: 0,
+      isCollapsed: false,
+      arrowVerified: false,
+      arrowFirstTry: true,
+      arrowScoreText: '未完成',
+      selectedArrowTool: null,
+      placedArrows: { zoneCar: null, zoneLeftPier: null, zoneRightPier: null },
+      showTransferPaths: false,
+      sessionEarnedMap: {} // { badgeId: howEarnedNote }
+    };
+
+    let autoTestTimer = null;
+    let driveInterval = null;
+    let movingCarX = null;
+    let currentDeflection = 0;
+    let targetDeflection = 0;
+    let currentModalMode = 'badges';
+    let teacherFilterClass = 'ALL';
+
+    const STORAGE_KEY = 'twgps_p5_bridge_sim_cartoon_v2';
+    const BADGE_STORAGE_KEY = 'twgps_p5_bridge_badges_v2';
+
+    // ==========================================
+    // 2. 初始化與登入
+    // ==========================================
+    function init() {
+      renderBridgeTypeGrid();
+      updateDesignUI();
+      refreshStudentCounters();
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      startCanvasLoop();
+    }
+
+    function handleStudentLogin(ev) {
+      ev.preventDefault();
+      student.stuClass = document.getElementById('loginClass').value;
+      student.stuSeat = document.getElementById('loginSeat').value.trim();
+      student.stuName = document.getElementById('loginName').value.trim();
+
+      const label = `${student.stuClass}班 ${student.stuSeat}號${student.stuName ? ' (' + student.stuName + ')' : ''}`;
+      document.getElementById('headerStudentInfo').textContent = label;
+      document.getElementById('loginModal').classList.add('hidden');
+      state.sessionEarnedMap = {};
+      refreshStudentCounters();
+      resizeCanvas();
+    }
+
+    function quickDemoLogin() {
+      document.getElementById('loginClass').value = '5A';
+      document.getElementById('loginSeat').value = '12';
+      document.getElementById('loginName').value = '陳小明';
+      student = { stuClass: '5A', stuSeat: '12', stuName: '陳小明' };
+      document.getElementById('headerStudentInfo').textContent = '5A班 12號 (陳小明)';
+      document.getElementById('loginModal').classList.add('hidden');
+      state.sessionEarnedMap = {};
+      refreshStudentCounters();
+      resizeCanvas();
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+
+    function openTeacherFromLogin() {
+      document.getElementById('loginModal').classList.add('hidden');
+      openRecordsModal('teacher');
+    }
+
+    // ==========================================
+    // 3. 右手面橋型 SVG 按鈕與材料設定
+    // ==========================================
+    function renderBridgeTypeGrid() {
+      const grid = document.getElementById('bridgeTypeGrid');
+      grid.innerHTML = Object.values(BRIDGE_TYPES).map(b => {
+        const active = state.bridgeType === b.id;
+        return `
+          <button type="button" onclick="selectBridgeType('${b.id}')"
+            class="p-2.5 rounded-2xl border-2 text-left transition flex flex-col justify-between ${
+              active
+                ? 'border-slate-900 bg-sky-600 text-white shadow-md'
+                : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-slate-900 hover:bg-amber-50'
+            }">
+            <div class="flex items-center justify-between w-full mb-1">
+              <div class="${active ? 'text-white' : 'text-slate-900'}">${b.svg}</div>
+              <span class="text-[10px] font-black px-1.5 py-0.5 rounded-lg border ${
+                active ? 'bg-amber-400 text-slate-900 border-slate-900' : 'bg-white text-slate-700 border-slate-300'
+              }">${b.ref}</span>
+            </div>
+            <div class="text-xs font-black tracking-wide mt-0.5">${b.name}</div>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('bridgeTypeDesc').textContent = BRIDGE_TYPES[state.bridgeType].desc;
+    }
+
+    function selectBridgeType(typeId) {
+      state.bridgeType = typeId;
+      renderBridgeTypeGrid();
+      resetBridgeTest();
+      updateDesignUI();
+    }
+
+    function onDesignChanged() {
+      resetBridgeTest();
+      updateDesignUI();
+    }
+
+    function adjustMat(mat, delta) {
+      const limits = { foam: [0, 3], rolls: [0, 6], paper: [0, 8] };
+      const next = state[mat] + delta;
+      if (next >= limits[mat][0] && next <= limits[mat][1]) {
+        state[mat] = next;
+        resetBridgeTest();
+        updateDesignUI();
+      }
+    }
+
+    function selectFold(foldId) {
+      state.fold = foldId;
+      document.querySelectorAll('.fold-btn').forEach(btn => {
+        if (btn.dataset.fold === foldId) {
+          btn.className = 'fold-btn px-2.5 py-2 rounded-xl text-xs font-black border-2 bg-teal-500 text-white border-slate-900 shadow-sm';
+        } else {
+          btn.className = 'fold-btn px-2.5 py-2 rounded-xl text-xs font-black border-2 bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+        }
+      });
+      resetBridgeTest();
+      updateDesignUI();
+    }
+
+    function calculateMaxCapacity() {
+      if (state.length < 45) return 0;
+      if (state.foam === 0 && state.paper < 2) return 0;
+
+      let raw = 0;
+      raw += state.foam * 2.3;
+      raw += state.paper * 1.15 * FOLD_TYPES[state.fold].mult;
+      if (state.bridgeType === 'suspension') {
+        raw += (state.rolls >= 2 ? Math.min(state.rolls, 4) * 1.35 : 0.2);
+      } else {
+        raw += Math.min(state.rolls, 4) * 0.75;
+      }
+      raw *= BRIDGE_TYPES[state.bridgeType].bonus;
+
+      const overlap = (state.length - 40) / 2;
+      const stability = overlap >= 5 ? 1.0 : 0.75;
+      return Math.max(0, Math.floor(raw * stability));
+    }
+
+    function updateDesignUI() {
+      state.length = parseInt(document.getElementById('bridgeLength').value, 10);
+      document.getElementById('lengthVal').textContent = `${state.length} cm`;
+      document.getElementById('foamCount').textContent = state.foam;
+      document.getElementById('rollsCount').textContent = state.rolls;
+      document.getElementById('paperCount').textContent = state.paper;
+
+      const totalCost = state.foam * 15 + state.rolls * 10 + state.paper * 2;
+      document.getElementById('statCost').textContent = `$${totalCost}`;
+
+      const cap = calculateMaxCapacity();
+      const strEl = document.getElementById('statStrength');
+      if (cap === 0) {
+        strEl.textContent = '極弱 (易塌)';
+        strEl.className = 'text-xl sm:text-2xl font-black text-rose-600';
+      } else if (cap <= 4) {
+        strEl.textContent = '普通';
+        strEl.className = 'text-xl sm:text-2xl font-black text-amber-600';
+      } else if (cap <= 9) {
+        strEl.textContent = '堅固';
+        strEl.className = 'text-xl sm:text-2xl font-black text-teal-700';
+      } else {
+        strEl.textContent = '極強 (大師級)';
+        strEl.className = 'text-xl sm:text-2xl font-black text-emerald-600';
+      }
+
+      const advisor = document.getElementById('aiAdvisorText');
+      if (state.length < 45) {
+        advisor.textContent = `橋長只有 ${state.length}cm，放在 40cm 桌距上兩端搭接不足，車輛駛過會直接滑落！建議拉長至 50–60cm。`;
+      } else if (state.foam === 0 && state.paper < 2) {
+        advisor.textContent = '目前缺少完整橋面板，請至少放入 1 塊珍珠板或 2 張圖畫紙。';
+      } else if (state.bridgeType === 'suspension' && state.rolls < 2) {
+        advisor.textContent = '懸索橋需要兩端有「捲廁紙筒橋塔」拉起纜索！建議加入至少 2 個紙筒。';
+      } else if (state.paper > 0 && state.fold === 'flat') {
+        advisor.textContent = '把平放的圖畫紙改為「三角柱體」或「W形波浪摺」，不加錢也能大幅增加向上的反作用力！';
+      } else {
+        advisor.textContent = `採用「${BRIDGE_TYPES[state.bridgeType].name}」搭配「${FOLD_TYPES[state.fold].name}」，左手面已同步顯示結構，請開始行車測試！`;
+      }
+    }
+
+    // ==========================================
+    // 4. 承重行車測試與自動切換力學標示
+    // ==========================================
+    function runSingleCarTest() {
+      if (state.isCollapsed || movingCarX !== null) return;
+
+      const maxCap = calculateMaxCapacity();
+      const nextCar = state.carsOnBridge + 1;
+      movingCarX = 0.12;
+
+      driveInterval = setInterval(() => {
+        movingCarX += 0.036;
+        if (movingCarX >= 0.5) {
+          clearInterval(driveInterval);
+          driveInterval = null;
+          movingCarX = null;
+
+          if (nextCar <= maxCap) {
+            state.carsOnBridge = nextCar;
+            state.maxCarsPassed = Math.max(state.maxCarsPassed, nextCar);
+            targetDeflection = Math.min(26, (nextCar / Math.max(maxCap, 1)) * 20);
+            updateTestNumbers();
+            checkAndAwardBadges();
+            document.getElementById('btnManualFinishTest').classList.remove('hidden');
+
+            showTestBanner(
+              true,
+              `第 ${nextCar} 輛小汽車成功通過！`,
+              `橋樑把車重傳遞至兩端課桌並獲得足夠的反作用力。可繼續放車挑戰極限，或點擊「標示作用力與反作用力」！`
+            );
+          } else {
+            state.isCollapsed = true;
+            targetDeflection = 130;
+            clearInterval(autoTestTimer);
+            updateTestNumbers();
+
+            if (state.maxCarsPassed > 0) {
+              checkAndAwardBadges();
+              showTestBanner(
+                true,
+                `力學測試完畢！最高成功承載了 ${state.maxCarsPassed} 輛小汽車！`,
+                `第 ${nextCar} 輛車超過了材料承受極限。即將進入下一步「作用力與反作用力」標示挑戰！`
+              );
+              setTimeout(() => {
+                if (state.isCollapsed && state.maxCarsPassed > 0) {
+                  switchToForcePhase();
+                }
+              }, 1400);
+            } else {
+              showTestBanner(
+                false,
+                `哎呀！第 1 輛小汽車駛過時橋樑倒塌了！`,
+                `沒關係！請先重設，調整橋長（50–60cm）或改用「三角柱體」圖畫紙增加向上的反作用力再試一次！`
+              );
+            }
+          }
+        }
+      }, 22);
+    }
+
+    function runAutoLimitTest() {
+      if (state.isCollapsed) resetBridgeTest();
+      clearInterval(autoTestTimer);
+      runSingleCarTest();
+      autoTestTimer = setInterval(() => {
+        if (state.isCollapsed || state.carsOnBridge >= 16) {
+          clearInterval(autoTestTimer);
+          return;
+        }
+        if (movingCarX === null) {
+          runSingleCarTest();
+        }
+      }, 620);
+    }
+
+    function finishTestAndProceed() {
+      if (state.maxCarsPassed > 0) {
+        clearInterval(autoTestTimer);
+        switchToForcePhase();
+      }
+    }
+
+    function switchToForcePhase() {
+      state.phase = 'force';
+      state.isCollapsed = false;
+      state.arrowFirstTry = true;
+      targetDeflection = 10;
+      document.getElementById('testBanner').classList.add('hidden');
+      document.getElementById('buildTestControls').classList.add('hidden');
+      document.getElementById('rightBuildPanel').classList.add('hidden');
+
+      document.getElementById('canvasForceOverlay').classList.remove('hidden');
+      document.getElementById('rightForcePanel').classList.remove('hidden');
+
+      document.getElementById('canvasHeaderTitle').textContent = '請在橋樑上標示「作用力 ↓」與「反作用力 ↑」';
+      document.getElementById('canvasModeDot').className = 'w-3 h-3 rounded-full bg-amber-400 border border-slate-900 animate-ping';
+
+      document.getElementById('phaseBadge1').className = 'px-3 py-1 rounded-full bg-emerald-200 text-slate-900 border border-slate-900 flex items-center gap-1.5';
+      document.getElementById('phaseBadge2').className = 'px-3 py-1 rounded-full bg-slate-900 text-amber-300 flex items-center gap-1.5 shadow-sm';
+    }
+
+    function backToBuildPhase() {
+      state.phase = 'build';
+      clearForceZones();
+      document.getElementById('canvasForceOverlay').classList.add('hidden');
+      document.getElementById('rightForcePanel').classList.add('hidden');
+
+      document.getElementById('buildTestControls').classList.remove('hidden');
+      document.getElementById('rightBuildPanel').classList.remove('hidden');
+
+      document.getElementById('canvasHeaderTitle').textContent = '即時橋樑預覽與凌空 1 米峽谷測試場';
+      document.getElementById('canvasModeDot').className = 'w-3 h-3 rounded-full bg-emerald-500 border border-slate-900 animate-pulse';
+
+      document.getElementById('phaseBadge1').className = 'px-3 py-1 rounded-full bg-slate-900 text-amber-300 flex items-center gap-1.5';
+      document.getElementById('phaseBadge2').className = 'px-3 py-1 rounded-full bg-white text-slate-500 border border-slate-400 flex items-center gap-1.5';
+      resetBridgeTest();
+    }
+
+    function resetBridgeTest() {
+      clearInterval(autoTestTimer);
+      clearInterval(driveInterval);
+      driveInterval = null;
+      movingCarX = null;
+      state.carsOnBridge = 0;
+      state.maxCarsPassed = 0;
+      state.isCollapsed = false;
+      targetDeflection = 0;
+      currentDeflection = 0;
+      document.getElementById('testBanner').classList.add('hidden');
+      document.getElementById('btnManualFinishTest').classList.add('hidden');
+      document.getElementById('statCars').textContent = '0 輛';
+      document.getElementById('statEfficiency').textContent = '—';
+    }
+
+    function updateTestNumbers() {
+      const totalCost = state.foam * 15 + state.rolls * 10 + state.paper * 2;
+      document.getElementById('statCars').textContent = `${state.maxCarsPassed} 輛`;
+      if (state.maxCarsPassed > 0) {
+        document.getElementById('statEfficiency').textContent = `$${(totalCost / state.maxCarsPassed).toFixed(1)}`;
+      } else {
+        document.getElementById('statEfficiency').textContent = '—';
+      }
+    }
+
+    function showTestBanner(success, title, desc) {
+      const banner = document.getElementById('testBanner');
+      const icon = document.getElementById('bannerIcon');
+      const btnNext = document.getElementById('btnEnterForcePhase');
+      banner.classList.remove('hidden');
+      document.getElementById('bannerTitle').textContent = title;
+      document.getElementById('bannerDesc').textContent = desc;
+
+      if (success && state.maxCarsPassed > 0) {
+        banner.style.borderColor = '#059669';
+        icon.className = 'w-9 h-9 rounded-xl bg-emerald-400 text-slate-900 border-2 border-slate-900 flex items-center justify-center text-lg shrink-0';
+        icon.innerHTML = '<i class="fa-solid fa-trophy"></i>';
+        btnNext.classList.remove('hidden');
+      } else {
+        banner.style.borderColor = '#e11d48';
+        icon.className = 'w-9 h-9 rounded-xl bg-rose-400 text-white border-2 border-slate-900 flex items-center justify-center text-lg shrink-0';
+        icon.innerHTML = '<i class="fa-solid fa-wrench"></i>';
+        btnNext.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 5. HTML5 Canvas 卡通峽谷橋樑渲染引擎
+    // ==========================================
+    function resizeCanvas() {
+      const canvas = document.getElementById('simCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+
+    function startCanvasLoop() {
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      let cloudOffset = 0;
+
+      function render() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        currentDeflection += (targetDeflection - currentDeflection) * 0.15;
+        cloudOffset = (cloudOffset + 0.22) % (w + 140);
+
+        const gapWidth = w * 0.45;
+        const leftDeskX = (w - gapWidth) / 2;
+        const rightDeskX = leftDeskX + gapWidth;
+        const deskTopY = h * 0.56;
+
+        // 1. 卡通藍天漸層與白雲
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, deskTopY);
+        skyGrad.addColorStop(0, '#7dd3fc');
+        skyGrad.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, deskTopY);
+
+        drawCartoonCloud(ctx, cloudOffset - 60, 42, 0.85);
+        drawCartoonCloud(ctx, ((cloudOffset + w * 0.5) % (w + 140)) - 60, 68, 0.7);
+
+        // 2. 峽谷下方流水
+        const waterY = h - 32;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(leftDeskX, waterY, gapWidth, 32);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let wx = leftDeskX + 10; wx < rightDeskX - 10; wx += 26) {
+          ctx.moveTo(wx, waterY + 10);
+          ctx.quadraticCurveTo(wx + 6, waterY + 6, wx + 13, waterY + 10);
+        }
+        ctx.stroke();
+
+        // 凌空高度 1 米虛線刻度
+        ctx.strokeStyle = '#0369a1';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(w / 2, deskTopY + 10);
+        ctx.lineTo(w / 2, waterY - 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 12px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('↕ 凌空高度 1 米（峽谷）', w / 2, waterY - 10);
+        ctx.fillText('← 課桌跨距：40 cm →', w / 2, deskTopY + 24);
+
+        // 3. 卡通木質左右課桌
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-2, deskTopY, leftDeskX + 2, h - deskTopY + 2);
+        ctx.strokeRect(-2, deskTopY, leftDeskX + 2, h - deskTopY + 2);
+        ctx.fillRect(rightDeskX, deskTopY, w - rightDeskX + 2, h - deskTopY + 2);
+        ctx.strokeRect(rightDeskX, deskTopY, w - rightDeskX + 2, h - deskTopY + 2);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-2, deskTopY, leftDeskX + 2, 10);
+        ctx.strokeRect(-2, deskTopY, leftDeskX + 2, 10);
+        ctx.fillRect(rightDeskX, deskTopY, w - rightDeskX + 2, 10);
+        ctx.strokeRect(rightDeskX, deskTopY, w - rightDeskX + 2, 10);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 13px "Noto Sans TC", sans-serif';
+        ctx.fillText('左側課桌', leftDeskX / 2, deskTopY + 42);
+        ctx.fillText('右側課桌', rightDeskX + (w - rightDeskX) / 2, deskTopY + 42);
+
+        // 4. 橋樑結構與受力顏色
+        const bridgePxLen = (state.length / 40) * gapWidth;
+        const bridgeStartX = (w - bridgePxLen) / 2;
+        const bridgeEndX = bridgeStartX + bridgePxLen;
+
+        const maxCap = Math.max(calculateMaxCapacity(), 1);
+        const stressRatio = state.isCollapsed ? 1.2 : state.carsOnBridge / maxCap;
+        let deckColor = '#10b981';
+        if (stressRatio > 0.85) deckColor = '#f43f5e';
+        else if (stressRatio > 0.55) deckColor = '#f59e0b';
+
+        // 捲廁紙筒
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        const rollOffsets = [-28, 6, -54, 32, -80, 58];
+        for (let r = 0; r < state.rolls; r++) {
+          const rx = r % 2 === 0 ? leftDeskX + rollOffsets[r] : rightDeskX + rollOffsets[r];
+          ctx.fillRect(rx, deskTopY - 46, 20, 46);
+          ctx.strokeRect(rx, deskTopY - 46, 20, 46);
+        }
+
+        const midX = w / 2;
+        const midY = deskTopY - 6 + currentDeflection;
+
+        // 現實橋型結構線條
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        if (state.bridgeType === 'arch') {
+          ctx.beginPath();
+          ctx.moveTo(leftDeskX, deskTopY);
+          ctx.quadraticCurveTo(midX, deskTopY - 52 + currentDeflection * 0.65, rightDeskX, deskTopY);
+          ctx.stroke();
+        } else if (state.bridgeType === 'truss') {
+          const steps = 6;
+          const stepW = gapWidth / steps;
+          ctx.beginPath();
+          for (let i = 0; i < steps; i++) {
+            const x1 = leftDeskX + i * stepW;
+            const x2 = x1 + stepW;
+            const xm = (x1 + x2) / 2;
+            const localDef = Math.sin(((i + 0.5) / steps) * Math.PI) * currentDeflection;
+            ctx.moveTo(x1, deskTopY - 6 + Math.sin((i / steps) * Math.PI) * currentDeflection);
+            ctx.lineTo(xm, deskTopY - 36 + localDef);
+            ctx.lineTo(x2, deskTopY - 6 + Math.sin(((i + 1) / steps) * Math.PI) * currentDeflection);
+          }
+          ctx.stroke();
+        } else if (state.bridgeType === 'suspension') {
+          const towerTopY = deskTopY - 52;
+          ctx.beginPath();
+          ctx.moveTo(leftDeskX - 18, towerTopY);
+          ctx.quadraticCurveTo(midX, deskTopY - 12 + currentDeflection, rightDeskX + 16, towerTopY);
+          ctx.stroke();
+          ctx.lineWidth = 1.5;
+          for (let i = 1; i <= 5; i++) {
+            const sx = leftDeskX + (gapWidth / 6) * i;
+            const sy = deskTopY - 6 + Math.sin((i / 6) * Math.PI) * currentDeflection;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 24);
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+          }
+        }
+
+        // 圖畫紙摺疊工藝（W形波浪摺 / 三角柱體 / 圓柱體）
+        if (state.paper > 0 && state.fold !== 'flat') {
+          ctx.strokeStyle = '#0d9488';
+          ctx.lineWidth = 2;
+          const segs = 14;
+          const segW = (bridgeEndX - bridgeStartX) / segs;
+          ctx.beginPath();
+          for (let i = 0; i < segs; i++) {
+            const sx = bridgeStartX + i * segW;
+            const t = (i + 0.5) / segs;
+            const sy = deskTopY + 3 + Math.sin(t * Math.PI) * (currentDeflection * 0.65);
+            if (state.fold === 'wfold' || state.fold === 'triangle') {
+              ctx.moveTo(sx, sy - 4);
+              ctx.lineTo(sx + segW / 2, sy + 7);
+              ctx.lineTo(sx + segW, sy - 4);
+            } else if (state.fold === 'cylinder') {
+              ctx.moveTo(sx + segW * 0.85, sy + 1);
+              ctx.arc(sx + segW / 2, sy + 1, segW * 0.35, 0, Math.PI * 2);
+            }
+          }
+          ctx.stroke();
+        }
+
+        // 主橋面板（粗黑外框 + 彩色填滿）
+        const deckThickness = 7 + state.foam * 3 + (state.paper > 0 && state.fold !== 'flat' ? 4 : 1);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = deckThickness + 4;
+        ctx.beginPath();
+        ctx.moveTo(bridgeStartX, deskTopY - deckThickness / 2);
+        ctx.quadraticCurveTo(midX, midY + currentDeflection * 0.4, bridgeEndX, deskTopY - deckThickness / 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = deckColor;
+        ctx.lineWidth = deckThickness;
+        ctx.beginPath();
+        ctx.moveTo(bridgeStartX, deskTopY - deckThickness / 2);
+        ctx.quadraticCurveTo(midX, midY + currentDeflection * 0.4, bridgeEndX, deskTopY - deckThickness / 2);
+        ctx.stroke();
+
+        // 階段二核對全對後，顯示力量傳遞路徑金色箭頭
+        if (state.phase === 'force' && state.showTransferPaths) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(midX - 24, deskTopY - 4);
+          ctx.quadraticCurveTo(leftDeskX + gapWidth * 0.25, deskTopY - 4, leftDeskX - 10, deskTopY + 4);
+          ctx.moveTo(midX + 24, deskTopY - 4);
+          ctx.quadraticCurveTo(rightDeskX - gapWidth * 0.25, deskTopY - 4, rightDeskX + 10, deskTopY + 4);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#b45309';
+          ctx.font = '900 12px "Noto Sans TC", sans-serif';
+          ctx.fillText('◀ 力量沿橋身分散傳遞至兩端橋墩 ▶', midX, deskTopY - 40);
+        }
+
+        // 橋上彩色卡通小汽車
+        const carPalette = ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#84cc16'];
+        const displayCars = state.phase === 'force' ? 1 : Math.min(state.carsOnBridge, 8);
+        for (let i = 0; i < displayCars; i++) {
+          const t = (i + 1) / (displayCars + 1);
+          const cx = leftDeskX + t * gapWidth;
+          const cy = deskTopY - deckThickness - 14 + Math.sin(t * Math.PI) * (currentDeflection * 0.65);
+          drawCartoonCar(ctx, cx, cy, carPalette[i % carPalette.length], false);
+        }
+
+        if (movingCarX !== null) {
+          const cx = w * movingCarX;
+          const cy = deskTopY - deckThickness - 14;
+          drawCartoonCar(ctx, cx, cy, '#10b981', true);
+        }
+
+        requestAnimationFrame(render);
+      }
+      render();
+    }
+
+    function drawCartoonCloud(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(18, -5, 22, 0, Math.PI * 2);
+      ctx.arc(38, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCartoonCar(ctx, x, y, color, isMoving) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x - 16, y - 5, 32, 13, 5);
+      } else {
+        ctx.rect(x - 16, y - 5, 32, 13);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // 車頂駕駛艙
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x - 9, y - 12, 18, 8, 3);
+      } else {
+        ctx.rect(x - 9, y - 12, 18, 8);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // 輪胎
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(x - 9, y + 9, 4.2, 0, Math.PI * 2);
+      ctx.arc(x + 9, y + 9, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isMoving) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath();
+        ctx.arc(x - 22, y + 4, 3.5, 0, Math.PI * 2);
+        ctx.arc(x - 28, y + 1, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ==========================================
+    // 6. 階段二：作用力與反作用力拖放／點選核對
+    // ==========================================
+    function onDragArrow(ev, arrowType) {
+      ev.dataTransfer.setData('text/plain', arrowType);
+      state.selectedArrowTool = arrowType;
+    }
+
+    function selectArrowTool(arrowType) {
+      state.selectedArrowTool = arrowType;
+      document.getElementById('toolAction').classList.toggle('ring-4', arrowType === 'action');
+      document.getElementById('toolAction').classList.toggle('ring-rose-300', arrowType === 'action');
+      document.getElementById('toolReaction').classList.toggle('ring-4', arrowType === 'reaction');
+      document.getElementById('toolReaction').classList.toggle('ring-blue-300', arrowType === 'reaction');
+    }
+
+    function allowDrop(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.add('drop-zone-active');
+    }
+
+    function leaveDrop(ev) {
+      ev.currentTarget.classList.remove('drop-zone-active');
+    }
+
+    function dropArrow(ev, zoneId) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove('drop-zone-active');
+      const arrowType = ev.dataTransfer.getData('text/plain') || state.selectedArrowTool;
+      if (arrowType) {
+        applyArrowToZone(zoneId, arrowType);
+      }
+    }
+
+    function placeSelectedArrow(zoneId) {
+      if (state.selectedArrowTool) {
+        applyArrowToZone(zoneId, state.selectedArrowTool);
+      } else if (state.placedArrows[zoneId]) {
+        resetSingleZone(zoneId);
+      }
+    }
+
+    function applyArrowToZone(zoneId, arrowType) {
+      state.placedArrows[zoneId] = arrowType;
+      const zone = document.getElementById(zoneId);
+      const widthCls = zoneId === 'zoneCar' ? 'w-44 sm:w-48' : 'w-40 sm:w-44';
+
+      if (arrowType === 'action') {
+        zone.className = `pointer-events-auto drop-zone absolute ${widthCls} h-16 rounded-2xl border-3 border-rose-600 bg-rose-50 flex items-center justify-center gap-2 cursor-pointer shadow-lg`;
+        zone.style.borderWidth = '3px';
+        zone.innerHTML = `
+          <span class="w-8 h-8 rounded-lg bg-rose-600 text-white border border-slate-900 flex items-center justify-center font-black text-xl">↓</span>
+          <div class="text-left">
+            <div class="text-xs font-black text-rose-800">作用力 ↓</div>
+            <div class="text-[10px] font-bold text-rose-700">向下壓的力</div>
+          </div>
+        `;
+      } else {
+        zone.className = `pointer-events-auto drop-zone absolute ${widthCls} h-16 rounded-2xl border-3 border-blue-600 bg-sky-50 flex items-center justify-center gap-2 cursor-pointer shadow-lg`;
+        zone.style.borderWidth = '3px';
+        zone.innerHTML = `
+          <span class="w-8 h-8 rounded-lg bg-blue-600 text-white border border-slate-900 flex items-center justify-center font-black text-xl">↑</span>
+          <div class="text-left">
+            <div class="text-xs font-black text-blue-900">反作用力 ↑</div>
+            <div class="text-[10px] font-bold text-blue-700">向上支撐的力</div>
+          </div>
+        `;
+      }
+    }
+
+    function resetSingleZone(zoneId) {
+      state.placedArrows[zoneId] = null;
+      const meta = {
+        zoneCar: ['位置 A：小汽車受重力', 'border-rose-600', 'text-rose-700', 'w-44 sm:w-48'],
+        zoneLeftPier: ['位置 B：左課桌橋墩', 'border-blue-600', 'text-blue-800', 'w-40 sm:w-44'],
+        zoneRightPier: ['位置 C：右課桌橋墩', 'border-blue-600', 'text-blue-800', 'w-40 sm:w-44']
+      };
+      const [label, borderCls, txtCls, widthCls] = meta[zoneId];
+      const z = document.getElementById(zoneId);
+      z.className = `pointer-events-auto drop-zone pulse-guide absolute ${widthCls} h-16 rounded-2xl border-3 border-dashed ${borderCls} bg-white/95 flex flex-col items-center justify-center cursor-pointer transition shadow-lg`;
+      z.style.borderWidth = '3px';
+      z.innerHTML = `<span class="text-xs font-black ${txtCls}">${label}</span><span class="text-[11px] font-bold text-slate-600">拖放或點擊放置箭頭</span>`;
+    }
+
+    function clearForceZones() {
+      state.arrowVerified = false;
+      state.showTransferPaths = false;
+      document.getElementById('arrowFeedbackBox').classList.add('hidden');
+      document.getElementById('masterBadge').classList.add('hidden');
+      ['zoneCar', 'zoneLeftPier', 'zoneRightPier'].forEach(resetSingleZone);
+    }
+
+    function verifyForceArrows() {
+      const { zoneCar, zoneLeftPier, zoneRightPier } = state.placedArrows;
+      const fb = document.getElementById('arrowFeedbackBox');
+      fb.classList.remove('hidden');
+
+      if (!zoneCar || !zoneLeftPier || !zoneRightPier) {
+        fb.className = 'p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs font-bold';
+        fb.innerHTML = '<strong>還沒放完喔！</strong>請把左手面橋樑上的 <strong>位置 A、位置 B、位置 C</strong> 都放上箭頭再按核對。';
+        return;
+      }
+
+      const c1 = zoneCar === 'action';
+      const c2 = zoneLeftPier === 'reaction';
+      const c3 = zoneRightPier === 'reaction';
+      const score = (c1 ? 1 : 0) + (c2 ? 1 : 0) + (c3 ? 1 : 0);
+
+      if (score === 3) {
+        state.arrowVerified = true;
+        state.arrowScoreText = state.arrowFirstTry ? '3/3 一次全對 (力學神射手)' : '3/3 全對';
+        state.showTransferPaths = true;
+        document.getElementById('masterBadge').classList.remove('hidden');
+        checkAndAwardBadges();
+
+        fb.className = 'p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-xs leading-relaxed';
+        fb.innerHTML = `
+          <div class="font-black text-sm text-emerald-800 mb-1">🎉 太棒了！作用力與反作用力全部標示正確！</div>
+          <p class="font-medium">小汽車受地心吸力產生<strong>向下的作用力（↓）</strong>；橋樑把力量傳遞到兩端，由左右課桌提供<strong>向上的反作用力（↑）</strong>，兩股力平衡使橋樑穩固！</p>
+        `;
+      } else {
+        state.arrowFirstTry = false;
+        state.arrowScoreText = `${score}/3 正確`;
+        let tips = [];
+        if (!c1) tips.push('• <strong>位置 A（小汽車）</strong>：汽車有重量向下壓，應該是<strong>作用力（↓）</strong>喔！');
+        if (!c2 || !c3) tips.push('• <strong>位置 B 與 C（左右課桌）</strong>：橋墩托住橋面，是<strong>向上的反作用力（↑）</strong>！');
+        fb.className = 'p-3.5 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-950 text-xs leading-relaxed';
+        fb.innerHTML = `<div class="font-black text-rose-800 mb-1">💪 加油！答對了 ${score}/3 題，再調整一下就成功了！</div>${tips.join('<br/>')}`;
+      }
+    }
+
+    // ==========================================
+    // 7. 榮譽徽章系統：右上角非遮擋式 Toast 通知 & 獲取備註紀錄
+    // ==========================================
+    function getStudentKey() {
+      return `${student.stuClass}-${student.stuSeat}`;
+    }
+
+    function getStudentEarnedBadges() {
+      try {
+        const all = JSON.parse(localStorage.getItem(BADGE_STORAGE_KEY) || '{}');
+        return all[getStudentKey()] || {}; // { badgeId: { earnedAt, note } }
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveStudentEarnedBadges(map) {
+      try {
+        const all = JSON.parse(localStorage.getItem(BADGE_STORAGE_KEY) || '{}');
+        all[getStudentKey()] = map;
+        localStorage.setItem(BADGE_STORAGE_KEY, JSON.stringify(all));
+      } catch (e) {}
+    }
+
+    function checkAndAwardBadges() {
+      const earnedMap = getStudentEarnedBadges();
+      const totalCost = state.foam * 15 + state.rolls * 10 + state.paper * 2;
+      const eff = state.maxCarsPassed > 0 ? (totalCost / state.maxCarsPassed) : 999;
+
+      const checks = [
+        {
+          id: 'first_pass',
+          cond: state.maxCarsPassed >= 1,
+          note: `成功讓 ${state.maxCarsPassed} 輛小汽車通過 40cm 凌空橋樑（達標條件：承載 ≥ 1 輛）`
+        },
+        {
+          id: 'origami_pro',
+          cond: state.maxCarsPassed >= 3 && state.paper > 0 && state.fold !== 'flat',
+          note: `運用「${FOLD_TYPES[state.fold].name}」圖畫紙工藝並成功承載 ${state.maxCarsPassed} 輛小汽車（達標條件：使用摺紙工藝且承載 ≥ 3 輛）`
+        },
+        {
+          id: 'heavy_lifter',
+          cond: state.maxCarsPassed >= 6,
+          note: `在 40cm 凌空跨距上最高承載了 ${state.maxCarsPassed} 輛小汽車（達標條件：承載 ≥ 6 輛）`
+        },
+        {
+          id: 'budget_master',
+          cond: state.maxCarsPassed >= 4 && eff <= 8.0,
+          note: `承載 ${state.maxCarsPassed} 輛小汽車，每輛平均成本僅 $${eff.toFixed(1)}（達標條件：承載 ≥ 4 輛且每輛成本 ≤ $8.0）`
+        },
+        {
+          id: 'force_sharpshooter',
+          cond: state.arrowVerified && state.arrowFirstTry,
+          note: `一次全對（3/3）標示小汽車向下作用力 ↓ 與左右課桌向上反作用力 ↑`
+        }
+      ];
+
+      let newlyUnlocked = [];
+      checks.forEach(c => {
+        if (c.cond) {
+          if (!earnedMap[c.id]) {
+            earnedMap[c.id] = {
+              earnedAt: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }),
+              note: c.note
+            };
+            newlyUnlocked.push({ def: BADGE_DEFS.find(b => b.id === c.id), note: c.note });
+          }
+          state.sessionEarnedMap[c.id] = c.note;
+        }
+      });
+
+      // 檢查第 6 枚「全能基建工程師」
+      const firstFiveIds = ['first_pass', 'origami_pro', 'heavy_lifter', 'budget_master', 'force_sharpshooter'];
+      if (firstFiveIds.every(id => !!earnedMap[id])) {
+        const grandNote = '集齊全部 5 枚基礎工程師榮譽徽章，展現卓越結構設計與力學分析能力！';
+        if (!earnedMap['grand_engineer']) {
+          earnedMap['grand_engineer'] = {
+            earnedAt: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }),
+            note: grandNote
+          };
+          newlyUnlocked.push({ def: BADGE_DEFS.find(b => b.id === 'grand_engineer'), note: grandNote });
+        }
+        state.sessionEarnedMap['grand_engineer'] = grandNote;
+      }
+
+      saveStudentEarnedBadges(earnedMap);
+      refreshStudentCounters();
+
+      // 以右上角非遮擋式 Toast 通知逐一顯示新獲得的徽章（不覆蓋整個螢幕）
+      newlyUnlocked.forEach((item, idx) => {
+        setTimeout(() => {
+          showNonBlockingBadgeToast(item.def, item.note);
+        }, idx * 450);
+      });
+    }
+
+    function showNonBlockingBadgeToast(badgeDef, howNote) {
+      const container = document.getElementById('badgeToastContainer');
+      const toastId = 'toast_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const toast = document.createElement('div');
+      toast.id = toastId;
+      toast.style.pointerEvents = 'auto';
+      toast.className = 'toast-enter bg-amber-300 border-3 border-slate-900 rounded-2xl p-3.5 shadow-xl flex items-start gap-3';
+      toast.style.borderWidth = '3px';
+      toast.innerHTML = `
+        <div class="w-11 h-11 rounded-xl bg-white border-2 border-slate-900 flex items-center justify-center text-2xl shrink-0">
+          ${badgeDef.icon}
+        </div>
+        <div class="flex-grow min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-black bg-slate-900 text-amber-300 px-2 py-0.5 rounded-full">🎉 獲得新徽章！</span>
+            <button type="button" onclick="dismissToast('${toastId}')" class="text-slate-800 hover:text-slate-950 font-black text-sm leading-none px-1">×</button>
+          </div>
+          <div class="text-sm font-black text-slate-900 mt-1">${badgeDef.title}</div>
+          <div class="text-[11px] font-bold text-slate-800 leading-snug mt-0.5">${howNote}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+
+      // 6 秒後自動淡出收起，完全不影響操作
+      setTimeout(() => dismissToast(toastId), 6000);
+    }
+
+    function dismissToast(toastId) {
+      const el = document.getElementById(toastId);
+      if (!el) return;
+      el.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(110%)';
+      setTimeout(() => el.remove(), 320);
+    }
+
+    // ==========================================
+    // 8. 報告儲存、學生歷次對比、教師模式與 CSV 匯出（含徽章及獲取備註）
+    // ==========================================
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveAndStartNextDesign() {
+      const totalCost = state.foam * 15 + state.rolls * 10 + state.paper * 2;
+      const effNum = state.maxCarsPassed > 0 ? Number((totalCost / state.maxCarsPassed).toFixed(1)) : null;
+      const effText = effNum !== null ? `$${effNum}` : '未通過';
+
+      const records = getRecords();
+      const myPrev = records.filter(r => r.stuClass === student.stuClass && r.stuSeat === student.stuSeat);
+      const attemptNo = myPrev.length + 1;
+
+      const earnedMap = getStudentEarnedBadges();
+      const allEarnedList = BADGE_DEFS.filter(b => !!earnedMap[b.id]).map(b => `${b.icon}${b.title}`);
+      const allEarnedNotesList = BADGE_DEFS.filter(b => !!earnedMap[b.id]).map(b => `【${b.title}】${earnedMap[b.id].note}`);
+
+      records.push({
+        id: Date.now(),
+        time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }),
+        stuClass: student.stuClass,
+        stuSeat: student.stuSeat,
+        stuName: student.stuName || '學生',
+        attemptNo,
+        bridgeTypeName: BRIDGE_TYPES[state.bridgeType].name,
+        length: state.length,
+        materials: `珍珠板×${state.foam}, 紙筒×${state.rolls}, 圖畫紙×${state.paper}(${FOLD_TYPES[state.fold].name})`,
+        totalCost,
+        carsPassed: state.maxCarsPassed,
+        efficiencyNum: effNum,
+        efficiency: effText,
+        arrowScore: state.arrowScoreText,
+        badgesEarned: allEarnedList.length > 0 ? allEarnedList.join('、') : '尚未獲得',
+        badgeNotes: allEarnedNotesList.length > 0 ? allEarnedNotesList.join('；') : '尚未達成徽章條件'
+      });
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      state.sessionEarnedMap = {};
+      refreshStudentCounters();
+      backToBuildPhase();
+      openRecordsModal('student');
+    }
+
+    function refreshStudentCounters() {
+      const records = getRecords();
+      const count = records.filter(r => r.stuClass === student.stuClass && r.stuSeat === student.stuSeat).length;
+      document.getElementById('attemptBadge').textContent = count;
+
+      const earnedMap = getStudentEarnedBadges();
+      const badgeCount = Object.keys(earnedMap).length;
+      document.getElementById('badgeCountPill').textContent = `${badgeCount}/6`;
+    }
+
+    function openRecordsModal(mode) {
+      document.getElementById('recordsModal').classList.remove('hidden');
+      switchModalTab(mode);
+    }
+
+    function closeRecordsModal() {
+      document.getElementById('recordsModal').classList.add('hidden');
+    }
+
+    function switchModalTab(mode) {
+      currentModalMode = mode;
+      const tabs = {
+        badges: document.getElementById('tabBadges'),
+        student: document.getElementById('tabStudent'),
+        teacher: document.getElementById('tabTeacher')
+      };
+      Object.entries(tabs).forEach(([k, btn]) => {
+        if (k === mode) {
+          btn.className = 'cartoon-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-900';
+        } else {
+          btn.className = 'cartoon-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-white text-slate-800';
+        }
+      });
+
+      if (mode === 'badges') renderBadgesCabinet();
+      else if (mode === 'student') renderStudentCompareTable();
+      else renderTeacherDashboard();
+    }
+
+    function renderBadgesCabinet() {
+      const earnedMap = getStudentEarnedBadges();
+      const container = document.getElementById('modalContent');
+      const earnedCount = Object.keys(earnedMap).length;
+
+      container.innerHTML = `
+        <div class="bg-amber-50 border-2 border-slate-900 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-black text-slate-900">👷‍♂️ ${student.stuClass}班 ${student.stuSeat}號 ${student.stuName || ''} 的工程師榮譽徽章櫃</h3>
+            <p class="text-xs font-bold text-slate-600 mt-0.5">已解鎖 <strong>${earnedCount} / 6</strong> 枚徽章！每枚徽章皆會自動記錄獲取方式並匯入學習報告。</p>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black">收集進度：${Math.round((earnedCount / 6) * 100)}%</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${BADGE_DEFS.map(b => {
+            const info = earnedMap[b.id];
+            const unlocked = !!info;
+            return `
+              <div class="rounded-2xl p-4 border-2 ${unlocked ? 'border-slate-900 bg-amber-50/70 shadow-sm' : 'border-slate-300 bg-slate-50 opacity-75'} flex flex-col justify-between gap-2">
+                <div class="flex items-start gap-3">
+                  <div class="w-12 h-12 rounded-2xl border-2 ${unlocked ? 'border-slate-900 bg-amber-300' : 'border-slate-300 bg-slate-200 grayscale'} flex items-center justify-center text-2xl shrink-0">
+                    ${b.icon}
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-sm font-black text-slate-900">${b.title}</span>
+                      ${unlocked
+                        ? `<span class="text-[10px] font-black bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border border-slate-900">已獲得 (${info.earnedAt})</span>`
+                        : `<span class="text-[10px] font-bold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">未解鎖</span>`}
+                    </div>
+                    <p class="text-[11px] font-bold text-slate-600 mt-1">解鎖條件：${b.criteria}</p>
+                  </div>
+                </div>
+                ${unlocked ? `
+                  <div class="mt-1 p-2.5 rounded-xl bg-white border border-amber-400 text-[11px] font-bold text-teal-900">
+                    📝 獲取備註：${info.note}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderStudentCompareTable() {
+      const records = getRecords().filter(r => r.stuClass === student.stuClass && r.stuSeat === student.stuSeat);
+      const earnedMap = getStudentEarnedBadges();
+      const container = document.getElementById('modalContent');
+
+      if (records.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-500">
+            <div class="text-4xl mb-3">📋</div>
+            <p class="font-black text-slate-800">目前還沒有「${student.stuClass}班 ${student.stuSeat}號」的儲存報告喔！</p>
+            <p class="text-xs font-bold mt-1">完成承重測試與力學標示後，點擊「儲存本次結果並開始下一次改良」即可產生完整報告！</p>
+          </div>
+        `;
+        return;
+      }
+
+      const bestCars = Math.max(...records.map(r => r.carsPassed));
+      const validEffs = records.filter(r => r.efficiencyNum !== null).map(r => r.efficiencyNum);
+      const bestEff = validEffs.length > 0 ? Math.min(...validEffs) : null;
+      const unlockedList = BADGE_DEFS.filter(b => !!earnedMap[b.id]);
+
+      container.innerHTML = `
+        <div class="bg-sky-50 border-2 border-slate-900 rounded-2xl p-4 text-xs text-slate-900 flex flex-wrap items-center justify-between gap-2">
+          <span><strong>👷‍♂️ ${student.stuClass}班 ${student.stuSeat}號 ${student.stuName || ''}</strong> 共完成了 <strong>${records.length}</strong> 次造橋實驗紀錄：</span>
+          <span class="font-black text-teal-800">★ 最佳性價比：${bestEff !== null ? '$' + bestEff.toFixed(1) + '/輛' : '尚無'} ｜ 最高承載：${bestCars} 輛 ｜ 累計徽章：${unlockedList.length}/6 枚</span>
+        </div>
+
+        <!-- 歷次嘗試橫向對比表格（含獲得徽章及獲取方式備註） -->
+        <div class="overflow-x-auto border-2 border-slate-900 rounded-2xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-amber-300">
+                <th class="p-3 font-black w-40">報告對比項目</th>
+                ${records.map(r => `<th class="p-3 font-black text-center border-l border-slate-700">第 ${r.attemptNo} 次嘗試<br><span class="text-[10px] font-normal text-slate-300">${r.time}</span></th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">選用現實橋型</td>
+                ${records.map(r => `<td class="p-3 text-center font-black text-blue-900 border-l border-slate-200">${r.bridgeTypeName}</td>`).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">橋樑總長度</td>
+                ${records.map(r => `<td class="p-3 text-center font-bold border-l border-slate-200">${r.length} cm</td>`).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">材料與摺疊工藝</td>
+                ${records.map(r => `<td class="p-3 text-center text-slate-700 font-medium border-l border-slate-200">${r.materials}</td>`).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">橋樑總成本 (A)</td>
+                ${records.map(r => `<td class="p-3 text-center font-black border-l border-slate-200">$${r.totalCost}</td>`).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">承載小汽車數 (B)</td>
+                ${records.map(r => {
+                  const isBest = r.carsPassed === bestCars && bestCars > 0;
+                  return `<td class="p-3 text-center font-black border-l border-slate-200 ${isBest ? 'bg-amber-50 text-amber-700' : ''}">${r.carsPassed} 輛 ${isBest ? '🏆' : ''}</td>`;
+                }).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">每輛車平均成本 (A÷B)</td>
+                ${records.map(r => {
+                  const isBestEff = r.efficiencyNum !== null && r.efficiencyNum === bestEff;
+                  return `<td class="p-3 text-center font-black border-l border-slate-200 ${isBestEff ? 'bg-teal-50 text-teal-800' : 'text-purple-700'}">${r.efficiency} ${isBestEff ? '⭐' : ''}</td>`;
+                }).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-slate-800 bg-slate-50">作用力與反作用力核對</td>
+                ${records.map(r => `<td class="p-3 text-center font-black border-l border-slate-200 ${r.arrowScore.includes('全對') ? 'text-emerald-600' : 'text-slate-500'}">${r.arrowScore}</td>`).join('')}
+              </tr>
+              <tr class="bg-amber-50/60">
+                <td class="p-3 font-black text-amber-950 bg-amber-100">🏆 累計獲得徽章</td>
+                ${records.map(r => `<td class="p-3 text-center font-black text-amber-900 border-l border-slate-200">${r.badgesEarned || '尚未獲得'}</td>`).join('')}
+              </tr>
+              <tr>
+                <td class="p-3 font-black text-teal-950 bg-teal-50">📝 徽章獲取方式與備註</td>
+                ${records.map(r => `<td class="p-3 text-left text-[11px] font-medium text-slate-700 leading-relaxed border-l border-slate-200">${r.badgeNotes || '尚未達成徽章條件'}</td>`).join('')}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 報告底部：目前所有已獲得徽章與詳細獲取方式總結卡 -->
+        ${unlockedList.length > 0 ? `
+          <div class="rounded-2xl border-2 border-slate-900 bg-amber-50 p-4">
+            <h4 class="text-sm font-black text-slate-900 mb-2">🎖️ 本次報告榮譽徽章總結與獲取方式備註：</h4>
+            <ul class="space-y-1.5 text-xs">
+              ${unlockedList.map(b => `
+                <li class="bg-white p-2.5 rounded-xl border border-amber-300 flex flex-wrap items-center gap-2">
+                  <span class="font-black text-slate-900">${b.icon} ${b.title}</span>
+                  <span class="text-slate-400">|</span>
+                  <span class="font-bold text-teal-800">${earnedMap[b.id].note}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function renderTeacherDashboard() {
+      const allRecords = getRecords();
+      const container = document.getElementById('modalContent');
+
+      if (allRecords.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-500 font-black">目前尚無學生紀錄。老師可點擊上方「載入示範數據」預覽全班報告與徽章追蹤表。</div>`;
+        return;
+      }
+
+      const filtered = teacherFilterClass === 'ALL'
+        ? allRecords
+        : allRecords.filter(r => r.stuClass === teacherFilterClass);
+
+      const uniqueStudents = new Set(allRecords.map(r => `${r.stuClass}-${r.stuSeat}`)).size;
+      const maxCars = Math.max(...allRecords.map(r => r.carsPassed));
+      const validEffs = allRecords.filter(r => r.efficiencyNum !== null).map(r => r.efficiencyNum);
+      const bestEff = validEffs.length > 0 ? `$${Math.min(...validEffs).toFixed(1)}` : '—';
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-sky-50 border-2 border-slate-900 rounded-2xl p-3 text-center">
+            <div class="text-xs text-slate-600 font-black">參與學生人數</div>
+            <div class="text-2xl font-black text-blue-900">${uniqueStudents} 人</div>
+          </div>
+          <div class="bg-teal-50 border-2 border-slate-900 rounded-2xl p-3 text-center">
+            <div class="text-xs text-slate-600 font-black">全班累計嘗試次數</div>
+            <div class="text-2xl font-black text-teal-700">${allRecords.length} 次</div>
+          </div>
+          <div class="bg-amber-50 border-2 border-slate-900 rounded-2xl p-3 text-center">
+            <div class="text-xs text-slate-600 font-black">最高承載汽車紀錄</div>
+            <div class="text-2xl font-black text-amber-600">${maxCars} 輛</div>
+          </div>
+          <div class="bg-purple-50 border-2 border-slate-900 rounded-2xl p-3 text-center">
+            <div class="text-xs text-slate-600 font-black">最佳工程性價比</div>
+            <div class="text-2xl font-black text-purple-700">${bestEff} / 輛</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-black text-slate-800">篩選班別：</span>
+          ${['ALL', '5A', '5B', '5C', '5D', '5E'].map(cls => `
+            <button type="button" onclick="setTeacherFilter('${cls}')"
+              class="px-3 py-1 rounded-xl font-black border-2 ${teacherFilterClass === cls ? 'bg-slate-900 text-amber-300 border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+              ${cls === 'ALL' ? '全部班別' : cls}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="overflow-x-auto border-2 border-slate-900 rounded-2xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-amber-300">
+                <th class="p-3 font-black">班別 / 學號</th>
+                <th class="p-3 font-black">姓名</th>
+                <th class="p-3 font-black">嘗試</th>
+                <th class="p-3 font-black">橋型與長度</th>
+                <th class="p-3 font-black">材料與工藝</th>
+                <th class="p-3 font-black">承載 / 性價比</th>
+                <th class="p-3 font-black">力學核對</th>
+                <th class="p-3 font-black">獲得徽章</th>
+                <th class="p-3 font-black min-w-[220px]">獲取方式與備註</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+              ${filtered.map(r => `
+                <tr class="hover:bg-amber-50/50">
+                  <td class="p-3 font-black text-slate-900">${r.stuClass}班 (${r.stuSeat}號)</td>
+                  <td class="p-3 font-bold">${r.stuName}</td>
+                  <td class="p-3"><span class="px-2 py-0.5 rounded-lg bg-slate-200 font-black">第 ${r.attemptNo} 次</span></td>
+                  <td class="p-3 font-black text-teal-800">${r.bridgeTypeName} (${r.length}cm)</td>
+                  <td class="p-3 text-slate-700 font-medium">${r.materials}</td>
+                  <td class="p-3 font-black text-amber-700">${r.carsPassed} 輛 / <span class="text-purple-700">${r.efficiency}</span></td>
+                  <td class="p-3 font-black ${r.arrowScore.includes('全對') ? 'text-emerald-600' : 'text-slate-500'}">${r.arrowScore}</td>
+                  <td class="p-3 font-black text-amber-900">${r.badgesEarned || '尚未獲得'}</td>
+                  <td class="p-3 text-[11px] font-medium text-slate-700 leading-relaxed">${r.badgeNotes || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function setTeacherFilter(cls) {
+      teacherFilterClass = cls;
+      renderTeacherDashboard();
+    }
+
+    function loadDemoData(refresh = false) {
+      const demos = [
+        {
+          id: 101, time: '10:12', stuClass: '5A', stuSeat: '12', stuName: '陳小明', attemptNo: 1,
+          bridgeTypeName: '樑橋', length: 50, materials: '珍珠板×1, 紙筒×2, 圖畫紙×2(平放)',
+          totalCost: 39, carsPassed: 3, efficiencyNum: 13.0, efficiency: '$13.0', arrowScore: '2/3 正確',
+          badgesEarned: '🌱見習造橋師',
+          badgeNotes: '【見習造橋師】成功讓 3 輛小汽車通過 40cm 凌空橋樑（達標條件：承載 ≥ 1 輛）'
+        },
+        {
+          id: 102, time: '10:18', stuClass: '5A', stuSeat: '12', stuName: '陳小明', attemptNo: 2,
+          bridgeTypeName: '拱橋', length: 56, materials: '珍珠板×1, 紙筒×2, 圖畫紙×3(W形波浪摺)',
+          totalCost: 41, carsPassed: 8, efficiencyNum: 5.1, efficiency: '$5.1', arrowScore: '3/3 一次全對 (力學神射手)',
+          badgesEarned: '🌱見習造橋師、📐幾何摺紙達人、💪承重小巨人、💰精明預算大師、⚡力學神射手',
+          badgeNotes: '【幾何摺紙達人】運用 W形波浪摺承載 8 輛汽車；【承重小巨人】承載 ≥ 6 輛；【精明預算大師】每輛平均成本 $5.1 ≤ $8.0；【力學神射手】一次全對標示作用力與反作用力'
+        },
+        {
+          id: 103, time: '10:25', stuClass: '5A', stuSeat: '12', stuName: '陳小明', attemptNo: 3,
+          bridgeTypeName: '桁架橋', length: 58, materials: '珍珠板×1, 紙筒×0, 圖畫紙×4(三角柱體)',
+          totalCost: 23, carsPassed: 10, efficiencyNum: 2.3, efficiency: '$2.3', arrowScore: '3/3 一次全對 (力學神射手)',
+          badgesEarned: '🌱見習造橋師、📐幾何摺紙達人、💪承重小巨人、💰精明預算大師、⚡力學神射手、👑全能基建工程師',
+          badgeNotes: '【精明預算大師】僅花費 $23 承載 10 輛汽車（平均 $2.3/輛）；【全能基建工程師】集齊全部 5 枚基礎榮譽徽章'
+        },
+        {
+          id: 104, time: '10:20', stuClass: '5B', stuSeat: '07', stuName: '林思穎', attemptNo: 1,
+          bridgeTypeName: '懸索橋', length: 60, materials: '珍珠板×1, 紙筒×2, 圖畫紙×2(三角柱體)',
+          totalCost: 39, carsPassed: 11, efficiencyNum: 3.5, efficiency: '$3.5', arrowScore: '3/3 一次全對 (力學神射手)',
+          badgesEarned: '🌱見習造橋師、📐幾何摺紙達人、💪承重小巨人、💰精明預算大師、⚡力學神射手、👑全能基建工程師',
+          badgeNotes: '【承重小巨人】懸索橋搭配三角柱圖畫紙承載 11 輛汽車；【全能基建工程師】一次完成全部挑戰集齊 6 枚徽章'
+        }
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...getRecords(), ...demos]));
+
+      // 同步更新示範學生 5A-12 的徽章櫃
+      if (student.stuClass === '5A' && student.stuSeat === '12') {
+        const demoBadgeMap = {
+          first_pass: { earnedAt: '10:12', note: '成功讓 3 輛小汽車通過 40cm 凌空橋樑（達標條件：承載 ≥ 1 輛）' },
+          origami_pro: { earnedAt: '10:18', note: '運用「W形波浪摺」圖畫紙工藝承載 8 輛小汽車（達標條件：使用摺紙工藝且承載 ≥ 3 輛）' },
+          heavy_lifter: { earnedAt: '10:18', note: '在 40cm 凌空跨距上最高承載了 10 輛小汽車（達標條件：承載 ≥ 6 輛）' },
+          budget_master: { earnedAt: '10:25', note: '承載 10 輛小汽車，每輛平均成本僅 $2.3（達標條件：承載 ≥ 4 輛且每輛成本 ≤ $8.0）' },
+          force_sharpshooter: { earnedAt: '10:18', note: '一次全對（3/3）標示小汽車向下作用力 ↓ 與左右課桌向上反作用力 ↑' },
+          grand_engineer: { earnedAt: '10:25', note: '集齊全部 5 枚基礎工程師榮譽徽章，展現卓越結構設計與力學分析能力！' }
+        };
+        saveStudentEarnedBadges(demoBadgeMap);
+      }
+
+      refreshStudentCounters();
+      if (refresh) switchModalTab(currentModalMode);
+    }
+
+    function exportRecordsCSV() {
+      const records = getRecords();
+      if (records.length === 0) return;
+      const headers = ['時間', '班別', '學號', '姓名', '嘗試次數', '選用橋型', '橋長(cm)', '材料與摺疊工藝', '總成本($)', '承載小汽車(輛)', '每輛車平均成本', '作用力與反作用力核對', '獲得徽章', '徽章獲取方式與備註'];
+      const rows = records.map(r => [
+        r.time, r.stuClass, r.stuSeat, r.stuName, r.attemptNo, r.bridgeTypeName, r.length,
+        `"${r.materials}"`, r.totalCost, r.carsPassed, r.efficiency, r.arrowScore,
+        `"${r.badgesEarned || ''}"`, `"${r.badgeNotes || ''}"`
+      ]);
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `小五AI橋樑模擬器學習報告_含徽章備註_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearAllRecords() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(BADGE_STORAGE_KEY);
+      state.sessionEarnedMap = {};
+      refreshStudentCounters();
+      switchModalTab(currentModalMode);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
